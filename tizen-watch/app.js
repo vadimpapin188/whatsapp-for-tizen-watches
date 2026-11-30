@@ -4,15 +4,31 @@
   const hostInput = document.getElementById('host');
   const items = document.getElementById('items');
   const state = document.getElementById('state');
+  const connectButton = document.getElementById('connect');
   let endpoint = '';
   let timer = null;
+  let request = null;
+
+  const savedHost = localStorage.getItem('whatsapp-companion-host');
+  if (savedHost) hostInput.value = savedHost;
+
+  function showSetup() {
+    if (timer) clearInterval(timer);
+    if (request) request.abort();
+    timer = null;
+    request = null;
+    messages.hidden = true;
+    setup.hidden = false;
+  }
 
   function connect() {
-    const host = hostInput.value.trim().replace(/^https?:\/\//, '').replace(/\/$/, '');
-    if (!host || !/^[a-zA-Z0-9.:-]+$/.test(host)) {
-      alert('Enter the phone IP address shown in the Android app.');
+    const host = hostInput.value.trim().replace(/^https?:\\/\\//i, '').replace(/\\/$/, '');
+    if (!host || !/^[a-zA-Z0-9.:-]+$/.test(host) || host.includes('/')) {
+      alert('Enter the phone IP address shown in the phone app.');
       return;
     }
+
+    localStorage.setItem('whatsapp-companion-host', host);
     endpoint = 'http://' + host + ':8765/notifications';
     setup.hidden = true;
     messages.hidden = false;
@@ -22,19 +38,24 @@
   }
 
   function poll() {
-    const xhr = new XMLHttpRequest();
-    xhr.open('GET', endpoint + '?t=' + Date.now(), true);
-    xhr.timeout = 3500;
-    xhr.onload = () => {
-      if (xhr.status !== 200) {
-        state.textContent = 'Phone returned HTTP ' + xhr.status;
+    if (request) request.abort();
+    request = new XMLHttpRequest();
+    request.open('GET', endpoint, true);
+    request.timeout = 5000;
+    request.onload = () => {
+      if (request.status !== 200) {
+        state.textContent = 'Phone error: HTTP ' + request.status;
         return;
       }
       try {
-        const data = JSON.parse(xhr.responseText);
-        items.innerHTML = '';
-        if (!data.length) {
-          items.innerHTML = '<p class="empty">No WhatsApp notifications yet.</p>';
+        const data = JSON.parse(request.responseText);
+        if (!Array.isArray(data)) throw new Error('Unexpected response');
+        items.textContent = '';
+        if (data.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'empty';
+          empty.textContent = 'No WhatsApp notifications yet.';
+          items.appendChild(empty);
         } else {
           data.slice(0, 8).forEach(item => {
             const card = document.createElement('article');
@@ -49,19 +70,19 @@
             items.appendChild(card);
           });
         }
-        state.textContent = 'Connected · refreshes every 4 seconds';
+        state.textContent = 'Connected · updates every 4 sec';
       } catch (_) {
-        state.textContent = 'Could not read the phone response.';
+        state.textContent = 'Invalid response from phone.';
       }
     };
-    xhr.onerror = xhr.ontimeout = () => { state.textContent = 'Cannot reach phone. Check Wi-Fi and IP.'; };
-    xhr.send();
+    request.onerror = () => { state.textContent = 'Phone unreachable. Check Wi-Fi and IP.'; };
+    request.ontimeout = () => { state.textContent = 'Phone did not respond in time.'; };
+    request.send();
   }
 
-  document.getElementById('connect').addEventListener('click', connect);
-  document.getElementById('change').addEventListener('click', () => {
-    if (timer) clearInterval(timer);
-    messages.hidden = true;
-    setup.hidden = false;
+  connectButton.addEventListener('click', connect);
+  document.getElementById('change').addEventListener('click', showSetup);
+  window.addEventListener('tizenhwkey', event => {
+    if (event.keyName === 'back' && !messages.hidden) showSetup();
   });
 })();
