@@ -1,0 +1,38 @@
+name: Check Tizen watch app
+
+on:
+  push:
+    paths:
+      - "tizen-watch/**"
+      - ".github/workflows/check-tizen.yml"
+  pull_request:
+    paths:
+      - "tizen-watch/**"
+      - ".github/workflows/check-tizen.yml"
+  workflow_dispatch:
+
+jobs:
+  validate-and-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Tizen project files
+        run: |
+          test -f tizen-watch/config.xml
+          test -f tizen-watch/index.html
+          test -f tizen-watch/app.js
+          test -f tizen-watch/style.css
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ET.parse("tizen-watch/config.xml")
+          print("Tizen config.xml: valid XML")
+          PY
+      - name: Create source bundle
+        run: |
+          cd tizen-watch
+          zip -r ../whatsapp-companion-tizen-source.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whatsapp-companion-tizen-source
+          path: whatsapp-companion-tizen-source.zip
+          if-no-files-found: error
