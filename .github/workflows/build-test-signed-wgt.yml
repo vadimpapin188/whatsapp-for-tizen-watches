@@ -58,23 +58,30 @@ jobs:
             --xml-path "$RUNNER_TEMP/tizen-signing/profiles.xml"
           test -s "$RUNNER_TEMP/tizen-signing/profiles.xml"
 
+      - name: Create unsigned WGT archive
+        run: |
+          cd tizen-watch
+          zip -r ../whatsapp-companion-unsigned.wgt .
+          cd ..
+          unzip -t whatsapp-companion-unsigned.wgt
+
       - name: Repackage WGT with test signature
         run: |
           tz pack \
             --type wgt \
             --sign-profile WhatsAppCompanionCITest \
             --profiles-path "$RUNNER_TEMP/tizen-signing/profiles.xml" \
-            --base-pkg "$RUNNER_TEMP/whatsapp-companion-unsigned.wgt" \
-            --out-path "$RUNNER_TEMP/whatsapp-companion-test-signed.wgt"
-          test -s "$RUNNER_TEMP/whatsapp-companion-test-signed.wgt"
+            --base-pkg whatsapp-companion-unsigned.wgt \
+            --out-path whatsapp-companion-test-signed.wgt
+          test -s whatsapp-companion-test-signed.wgt
 
       - name: Verify WGT signatures and package contents
         run: |
-          unzip -t "$RUNNER_TEMP/whatsapp-companion-test-signed.wgt"
-          unzip -Z1 "$RUNNER_TEMP/whatsapp-companion-test-signed.wgt" > "$RUNNER_TEMP/wgt-files.txt"
+          unzip -t whatsapp-companion-test-signed.wgt
+          unzip -Z1 whatsapp-companion-test-signed.wgt > "$RUNNER_TEMP/wgt-files.txt"
           grep -qx "author-signature.xml" "$RUNNER_TEMP/wgt-files.txt"
           grep -qx "signature1.xml" "$RUNNER_TEMP/wgt-files.txt"
-          python3 - "$RUNNER_TEMP/whatsapp-companion-test-signed.wgt" <<'PY'
+          python3 - whatsapp-companion-test-signed.wgt <<'PY'
           import sys, zipfile, xml.etree.ElementTree as ET
           with zipfile.ZipFile(sys.argv[1]) as z:
               for name in ("author-signature.xml", "signature1.xml"):
@@ -85,6 +92,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: whatsapp-companion-test-signed-wgt
-          path: \${{ runner.temp }}/whatsapp-companion-test-signed.wgt
+          path: whatsapp-companion-test-signed.wgt
           if-no-files-found: error
           retention-days: 14
