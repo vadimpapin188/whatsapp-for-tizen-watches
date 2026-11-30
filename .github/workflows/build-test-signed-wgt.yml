@@ -44,18 +44,24 @@ jobs:
         env:
           TEST_CERT_PASSWORD: TizenTest2026
         run: |
-          mkdir -p "$RUNNER_TEMP/tizen-signing"
-          tz cert \
+          CLI="$(find "$RUNNER_TEMP/tizen-agent-skills/tizen-sdk-skills" -path '*/lib/cli/cert-manager-cli.js' -print -quit)"
+          test -n "$CLI"
+          node "$CLI" generate-author \
             --name "WhatsApp Companion CI Test" \
             --password "$TEST_CERT_PASSWORD" \
-            --country KZ \
-            --cert-file "$RUNNER_TEMP/tizen-signing/whatsapp-ci-test.p12"
-          tz security-profiles add \
-            --name WhatsAppCompanionCITest \
-            --active \
-            --author "$RUNNER_TEMP/tizen-signing/whatsapp-ci-test.p12" \
-            --password "$TEST_CERT_PASSWORD" \
-            --xml-path "$RUNNER_TEMP/tizen-signing/profiles.xml"
+            --file whatsapp-ci-test \
+            --country KZ
+          AUTHOR_CERT="$RUNNER_TEMP/tizen-sdk-data/keystore/author/whatsapp-ci-test.p12"
+          test -s "$AUTHOR_CERT"
+          openssl pkcs12 -in "$AUTHOR_CERT" -passin "pass:$TEST_CERT_PASSWORD" -noout
+          node "$CLI" create-profile \
+            --profile-name WhatsAppCompanionCITest \
+            --author-cert "$AUTHOR_CERT" \
+            --author-password "$TEST_CERT_PASSWORD" \
+            --distributor-type public \
+            --distributor-version new \
+            --profiles-xml "$RUNNER_TEMP/tizen-signing/profiles.xml" \
+            --active
           test -s "$RUNNER_TEMP/tizen-signing/profiles.xml"
 
       - name: Create unsigned WGT archive
