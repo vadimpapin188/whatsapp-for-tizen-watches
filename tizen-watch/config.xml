@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+ id="http://vadimpapin188.github.io/whatsapp-companion" version="0.1.0" viewmodes="maximized">
+ <name>WhatsApp Companion</name>
+ <content src="index.html"/>
+ <tizen:application id="vadimpapin188.WhatsAppCompanion" package="vadimpapin188" required_version="5.5"/>
+ <tizen:profile name="wearable"/>
+ <tizen:privilege name="http://tizen.org/privilege/internet"/>
+ <tizen:privilege name="http://tizen.org/privilege/network.get"/>
+ <access origin="*" subdomains="true"/>
+</widget>
