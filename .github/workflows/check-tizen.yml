@@ -1,4 +1,4 @@
-name: Check Tizen watch app
+name: Build unsigned Tizen watch package
 
 on:
   push:
@@ -12,10 +12,11 @@ on:
   workflow_dispatch:
 
 jobs:
-  validate-and-bundle:
+  build-unsigned-wgt:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Validate Tizen project files
         run: |
           test -f tizen-watch/config.xml
@@ -28,12 +29,23 @@ jobs:
           ET.parse("tizen-watch/config.xml")
           print("Tizen config.xml: valid XML")
           PY
-      - name: Create source bundle
+
+      - name: Package unsigned WGT archive
         run: |
           cd tizen-watch
-          zip -r ../whatsapp-companion-tizen-source.zip .
+          zip -r ../whatsapp-companion-unsigned.wgt .
+          cd ..
+          zip -r whatsapp-companion-tizen-source.zip tizen-watch
+
+      - name: Verify package contents
+        run: |
+          unzip -t whatsapp-companion-unsigned.wgt
+          unzip -l whatsapp-companion-unsigned.wgt
+
       - uses: actions/upload-artifact@v4
         with:
-          name: whatsapp-companion-tizen-source
-          path: whatsapp-companion-tizen-source.zip
+          name: whatsapp-companion-unsigned-wgt
+          path: |
+            whatsapp-companion-unsigned.wgt
+            whatsapp-companion-tizen-source.zip
           if-no-files-found: error
