@@ -22,12 +22,11 @@
   }
 
   function connect() {
-    const host = hostInput.value.trim().replace(/^https?:\\/\\//i, '').replace(/\\/$/, '');
+    const host = hostInput.value.trim().replace(/^https?:\/\//i, '').replace(/\/$/, '');
     if (!host || !/^[a-zA-Z0-9.:-]+$/.test(host) || host.includes('/')) {
       alert('Enter the phone IP address shown in the phone app.');
       return;
     }
-
     localStorage.setItem('whatsapp-companion-host', host);
     endpoint = 'http://' + host + ':8765/notifications';
     setup.hidden = true;
