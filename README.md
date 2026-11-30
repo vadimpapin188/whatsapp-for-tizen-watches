@@ -1,23 +1,26 @@
-# WhatsApp Companion for Galaxy Watch Active2
+# WhatsApp Companion — Galaxy Watch Active2 (Tizen)
 
-Unofficial companion: the Android app mirrors WhatsApp notification previews to a Tizen watch over the same Wi-Fi network.
+**Main app: `tizen-watch/` — target package: `.wgt` for Galaxy Watch Active2 (SM-R830).**
 
-## Features and limits
-- Filters notifications from WhatsApp and WhatsApp Business on Android.
-- Serves the latest previews at http://PHONE-IP:8765/notifications.
-- Tizen watch app polls the endpoint and displays recent previews.
-- Read-only first version. No message sending or quick replies.
-- Not an official WhatsApp client. It cannot sign in to WhatsApp or read its private chat database; it sees only notification content Android exposes.
-- Phone and watch must share a trusted Wi-Fi network. Port 8765 has no authentication; never expose it to the public internet.
-- The Tizen WGT must be signed with a certificate accepted by your own watch. No private signing keys are included.
+This is an unofficial, read-only WhatsApp notification viewer for Tizen. It is not an Android watch app and does not install as an APK on the watch.
 
-## Android build
-Open android/ in Android Studio, or run gradle assembleDebug from that folder. APK output: app/build/outputs/apk/debug/app-debug.apk. GitHub Actions also builds and uploads the debug APK.
+## What it does
+- Shows WhatsApp notification previews received by the paired Android phone.
+- Displays recent notifications on the Tizen watch.
+- Uses the same local Wi-Fi network for phone-to-watch communication.
+- Does not send messages, reply, or access WhatsApp's private database.
 
-## Setup
-1. Install the Android APK on the Galaxy A35.
-2. Open it and enable notification access for WhatsApp Companion in Android Settings.
-3. Keep the phone and watch on the same Wi-Fi.
-4. Open the watch app, enter the phone Wi-Fi IP shown in Android, and connect.
+## Project layout
+- `tizen-watch/` — the actual Tizen wearable web application.
+- `android/` — optional phone-side notification relay. It is a helper for the phone, **not** the watch app.
 
-The Android app retains up to 20 recent previews in memory. Revoke notification access to stop mirroring.
+## Important installation note
+A Tizen `.wgt` must be packaged and signed with a Tizen certificate profile accepted by the target watch. A generic unsigned archive is not an installable WGT. No private certificates or signing keys are stored in this repository.
+
+## Current build status
+The Tizen app source is in `tizen-watch/`. It has not yet been packaged and device-tested as a signed `.wgt`. The repository's Android workflow is only for the optional phone relay and does not build the watch app.
+
+## Phone relay
+The optional Android helper listens only to notification previews that Android exposes after notification access is granted. It provides the latest previews on the local network at `http://PHONE-IP:8765/notifications`.
+
+Keep the phone and watch on a trusted private Wi-Fi network. The first version's local endpoint has no authentication; do not expose it to the public internet.
