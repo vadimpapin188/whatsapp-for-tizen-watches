@@ -22,6 +22,7 @@ jobs:
           test -f tizen-watch/index.html
           test -f tizen-watch/app.js
           test -f tizen-watch/style.css
+          node --check tizen-watch/app.js
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           ET.parse("tizen-watch/config.xml")
